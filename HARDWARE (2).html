@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Hardware ASIR - La App Definitiva</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a1a 0%, #0f0f2a 100%);
+            color: #eee;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 950px; margin: 0 auto; }
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 20px;
+        }
+        .header h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(90deg, #00ff88, #00aaff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .nav-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        .nav-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 15px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #2a2a4a;
+            color: #eee;
+        }
+        .nav-btn.active { background: linear-gradient(90deg, #00aa55, #0088cc); box-shadow: 0 4px 15px rgba(0,170,85,0.3); }
+        .panel {
+            display: none;
+            background: rgba(255,255,255,0.08);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 20px;
+        }
+        .panel.active-panel { display: block; }
+        .topic-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .topic-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 12px;
+            background: #2a2a4a;
+            color: #eee;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .topic-btn.active-topic { background: #00aa55; }
+        .theory-content {
+            background: rgba(0,0,0,0.4);
+            border-radius: 15px;
+            padding: 20px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .theory-content h3 { color: #00ff88; margin: 20px 0 10px 0; font-size: 1.2rem; border-bottom: 1px solid #00ff88; padding-bottom: 5px; }
+        .theory-content h4 { color: #ffaa44; margin: 15px 0 8px 0; font-size: 1rem; }
+        .theory-content ul, .theory-content ol { margin-left: 25px; margin-bottom: 15px; }
+        .theory-content li { margin: 8px 0; }
+        .theory-content code { background: #1a1a3a; padding: 2px 8px; border-radius: 8px; font-family: monospace; color: #00ff88; }
+        .tip { background: rgba(0,170,85,0.2); border-left: 4px solid #00aa55; padding: 10px 15px; margin: 15px 0; border-radius: 10px; }
+        .warning { background: rgba(255,68,68,0.2); border-left: 4px solid #ff4444; padding: 10px 15px; margin: 15px 0; border-radius: 10px; }
+        .example { background: rgba(0,100,200,0.2); border-left: 4px solid #00aaff; padding: 10px 15px; margin: 15px 0; border-radius: 10px; }
+        .circuit-diagram { background: #0a0a2a; padding: 15px; border-radius: 10px; font-family: monospace; font-size: 0.8rem; text-align: center; margin: 15px 0; overflow-x: auto; }
+        .calc-input { background: rgba(255,255,255,0.1); border: 1px solid #00aa55; border-radius: 8px; padding: 10px; margin: 10px 0; display: flex; gap: 15px; flex-wrap: wrap; align-items: center; }
+        .calc-input label { font-weight: bold; color: #00ff88; }
+        .calc-input input { background: #1a1a3a; border: 1px solid #333; border-radius: 8px; padding: 8px 12px; color: #fff; width: 80px; }
+        .calc-btn { background: #00aa55; border: none; border-radius: 8px; padding: 10px 20px; color: white; font-weight: bold; cursor: pointer; margin: 10px 5px; }
+        .calc-btn.reset { background: #ff4444; }
+        .resultado { background: #0a0a2a; border-radius: 10px; padding: 15px; margin: 15px 0; font-family: monospace; font-size: 1rem; }
+        .paso { background: rgba(0,170,85,0.15); padding: 10px; margin: 8px 0; border-radius: 8px; border-left: 3px solid #00aa55; }
+        .question { background: rgba(0,0,0,0.3); border-radius: 15px; padding: 20px; margin-bottom: 20px; }
+        .question-text { font-weight: bold; margin-bottom: 15px; font-size: 1rem; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option { display: flex; align-items: center; gap: 12px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 12px; cursor: pointer; transition: all 0.2s; }
+        .option:hover:not(.disabled) { background: rgba(255,255,255,0.1); }
+        .option.disabled { cursor: not-allowed; opacity: 0.7; }
+        .option input { width: 20px; height: 20px; cursor: pointer; }
+        .option.disabled input { cursor: not-allowed; }
+        .option label { cursor: pointer; flex: 1; }
+        .feedback { margin-top: 12px; padding: 10px; border-radius: 10px; font-size: 0.85rem; }
+        .feedback.correct { background: rgba(0,255,136,0.15); border-left: 4px solid #00ff88; }
+        .feedback.incorrect { background: rgba(255,68,68,0.15); border-left: 4px solid #ff4444; }
+        .exam-controls { display: flex; gap: 12px; margin: 20px 0; flex-wrap: wrap; }
+        .exam-btn { padding: 12px 20px; border: none; border-radius: 12px; background: #2a2a4a; color: #eee; cursor: pointer; font-weight: bold; }
+        .exam-btn.primary { background: #00aa55; }
+        .exam-btn.warning { background: #ff8800; }
+        .exam-btn.danger { background: #ff4444; }
+        .score { text-align: center; font-size: 1.3rem; margin: 15px 0; padding: 12px; background: #1a1a3a; border-radius: 15px; }
+        .progress-stats { text-align: center; margin-bottom: 20px; }
+        .progress-stats .score { font-size: 2rem; font-weight: bold; color: #00ff88; }
+        .progress-table { width: 100%; border-collapse: collapse; }
+        .progress-table th, .progress-table td { padding: 12px; text-align: left; border-bottom: 1px solid #333; }
+        .progress-table th { color: #00ff88; }
+        .answered { border-left: 4px solid #00ff88; }
+        @media (max-width: 600px) { body { padding: 10px; } .topic-buttons { flex-direction: column; } .nav-buttons { flex-direction: column; } .calc-input { flex-direction: column; align-items: stretch; } .calc-input input { width: 100%; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📘 HARDWARE ASIR - LA APP DEFINITIVA</h1>
+        <p>100% PDFs + Circuito Mixto paso a paso + Test aleatorio</p>
+    </div>
+
+    <div class="nav-buttons">
+        <button class="nav-btn theory active" onclick="showPanel('theory')">📚 TEORÍA</button>
+        <button class="nav-btn circuits" onclick="showPanel('circuits')">🔧 CIRCUITOS</button>
+        <button class="nav-btn exam" onclick="showPanel('exam')">📝 EXAMEN</button>
+        <button class="nav-btn progress" onclick="showPanel('progress')">📊 PROGRESO</button>
+    </div>
+
+    <!-- PANEL TEORÍA -->
+    <div id="theoryPanel" class="panel active-panel">
+        <div class="topic-buttons">
+            <button class="topic-btn active-topic" onclick="showTopic('ut1')">📚 UT1 - Datos y Arquitectura</button>
+            <button class="topic-btn" onclick="showTopic('ut21')">🖥️ UT2.1 - Placa, CPU, RAM</button>
+            <button class="topic-btn" onclick="showTopic('ut22')">💾 UT2.2 - Almacenamiento y Periféricos</button>
+            <button class="topic-btn" onclick="showTopic('ut3')">⚡ UT3 - Electricidad y Montaje</button>
+        </div>
+        <div id="theoryContent" class="theory-content"></div>
+    </div>
+
+    <!-- PANEL CIRCUITOS -->
+    <div id="circuitsPanel" class="panel">
+        <h3 style="color:#00ff88; margin-bottom:20px;">🔧 CALCULADORA DE CIRCUITO MIXTO</h3>
+        <p style="margin-bottom:15px;">Circuito: R1 en <strong>SERIE</strong> con un <strong>PARALELO</strong> de R2 y R3</p>
+        
+        <div class="circuit-diagram">
+            <pre>
+      R1 (serie)
+   ┌───[====]───┐
+   │            │
+   │         ┌──┴──┐
+   +         │     │
+  V          R2    R3
+   -         │     │
+   │         └──┬──┘
+   │            │
+   └────────────┘
+            </pre>
+        </div>
+
+        <div class="calc-input">
+            <label>🔋 Voltaje (V):</label>
+            <input type="number" id="voltaje" value="12" step="1">
+            <label>🔵 R1 (Ω):</label>
+            <input type="number" id="r1" value="10" step="1">
+            <label>🟢 R2 (Ω):</label>
+            <input type="number" id="r2" value="20" step="1">
+            <label>🟡 R3 (Ω):</label>
+            <input type="number" id="r3" value="30" step="1">
+        </div>
+        <div>
+            <button class="calc-btn" onclick="calcularCircuito()">📐 CALCULAR</button>
+            <button class="calc-btn reset" onclick="resetCircuitos()">🔄 REINICIAR</button>
+        </div>
+
+        <div id="resultados" class="resultado">
+            <p style="color:#ffaa44">Introduce los valores y pulsa "CALCULAR"</p>
+        </div>
+
+        <h3 style="color:#00ff88; margin-top:30px;">📋 PASOS PARA RESOLVER CIRCUITO MIXTO (5 PASOS CLAVE)</h3>
+        <div class="tip"><strong>PASO 1: Resistencia Total (RT)</strong><br>- Reducir paralelo: <code>Req1 = (R2 × R3) / (R2 + R3)</code><br>- Sumar serie restante: <code>RT = R1 + Req1</code></div>
+        <div class="tip"><strong>PASO 2: Intensidad Total (IT)</strong><br>- <code>IT = VT / RT</code></div>
+        <div class="tip"><strong>PASO 3: Caídas de Tensión (Voltajes)</strong><br>- En serie (R1): <code>V1 = R1 × IT</code><br>- En paralelo (R2, R3): <code>V2 = V3 = Req1 × IT</code><br>- ⚠️ Mismo voltaje en paralelo</div>
+        <div class="tip"><strong>PASO 4: Intensidades de Rama (I2, I3)</strong><br>- <code>I2 = V2 / R2</code><br>- <code>I3 = V3 / R3</code><br>- ⚠️ Comprobación: <code>I2 + I3 = IT</code></div>
+        <div class="tip"><strong>PASO 5: Potencias (P)</strong><br>- Parciales: <code>P1 = V1 × IT</code>, <code>P2 = V2 × I2</code>, <code>P3 = V3 × I3</code><br>- Total: <code>PT = P1 + P2 + P3</code> (o <code>PT = VT × IT</code>)</div>
+        
+        <h3 style="color:#00ff88; margin-top:20px;">📌 TRUCOS PARA EL EXAMEN</h3>
+        <div class="tip">💡 <strong>En SERIE:</strong> la corriente es la misma, el voltaje se divide, las resistencias se suman</div>
+        <div class="tip">💡 <strong>En PARALELO:</strong> el voltaje es el mismo, la corriente se divide, las resistencias se suman en inversa</div>
+        <div class="tip">💡 <strong>Atajo 2 resistencias en paralelo:</strong> Rp = (R1 × R2) / (R1 + R2)</div>
+        <div class="warning">⚠️ <strong>¡PELIGRO DE EXAMEN!</strong> El voltaje en un paralelo es el MISMO para todas las resistencias. La suma de corrientes en las ramas del paralelo es igual a la corriente total.</div>
+    </div>
+
+    <!-- PANEL EXAMEN -->
+    <div id="examPanel" class="panel">
+        <div class="exam-controls">
+            <button class="exam-btn primary" onclick="startExam('all', 20)">📝 Examen aleatorio (20 preguntas)</button>
+            <button class="exam-btn warning" onclick="moreQuestions()">➕ Más preguntas (otro examen)</button>
+            <button class="exam-btn" onclick="startExam('ut1', 10)">🔵 Solo UT1</button>
+            <button class="exam-btn" onclick="startExam('ut21', 10)">🟢 Solo UT2.1</button>
+            <button class="exam-btn" onclick="startExam('ut22', 10)">🟡 Solo UT2.2</button>
+            <button class="exam-btn" onclick="startExam('ut3', 10)">🟠 Solo UT3</button>
+            <button class="exam-btn danger" onclick="resetCurrentExam()">🔄 Reiniciar examen</button>
+        </div>
+        <div id="examInfo" style="text-align: center; margin-bottom: 15px; color: #aaa;"></div>
+        <div id="examQuestions"></div>
+        <div id="examScore" class="score" style="display: none;"></div>
+    </div>
+
+    <!-- PANEL PROGRESO -->
+    <div id="progressPanel" class="panel">
+        <div class="progress-stats">
+            <div class="score" id="globalScore">0%</div>
+            <p>Porcentaje global de aciertos</p>
+        </div>
+        <table class="progress-table">
+            <thead><tr><th>Tema</th><th>Aciertos / Total</th><th>%</th></tr></thead>
+            <tbody>
+                <tr><td>📚 UT1 - Datos y Arquitectura</td><td id="ut1Stats">0/0</td><td id="ut1Percent">0%</td></tr>
+                <tr><td>🖥️ UT2.1 - Placa, CPU, RAM</td><td id="ut21Stats">0/0</td><td id="ut21Percent">0%</td></tr>
+                <tr><td>💾 UT2.2 - Almacenamiento y Periféricos</td><td id="ut22Stats">0/0</td><td id="ut22Percent">0%</td></tr>
+                <tr><td>⚡ UT3 - Electricidad y Montaje</td><td id="ut3Stats">0/0</td><td id="ut3Percent">0%</td></tr>
+            </tbody>
+        </table>
+        <button class="exam-btn primary" style="width:100%; margin-top:20px" onclick="resetAllProgress()">🗑️ Reiniciar todo el progreso</button>
+    </div>
+</div>
+
+<script>
+    // ======================== TEORÍA COMPLETA (100% PDFs) ========================
+    const theoryData = {
+        ut1: `
+            <h3>📚 UT1 - DATOS Y ARQUITECTURA</h3>
+            
+            <h3>1️⃣ Informática y Sistemas Informáticos</h3>
+            <ul><li><strong>Informática:</strong> estudio/ciencia del procesamiento automático de la información (INFORmación + autoMÁTICA)</li><li><strong>Sistema informático:</strong> Hardware (físico) + Software (programas) + Usuario</li></ul>
+            
+            <h3>2️⃣ Comunicación de la Información</h3>
+            <p><strong>Flujo:</strong> Fuente → Emisor → Canal → Receptor → Destinatario</p>
+            <ul><li><strong>Emisor:</strong> Codifica y envía el mensaje</li><li><strong>Receptor:</strong> Recibe y decodifica</li><li><strong>Canal:</strong> Medio físico (cable, aire, fibra) - puede sufrir <strong>ruido</strong></li><li><strong>Destinatario:</strong> Interpreta el mensaje final</li></ul>
+            <div class="tip">💡 El ruido se detecta con códigos de paridad (solo detectan) o Hamming (detectan y corrigen)</div>
+            
+            <h3>3️⃣ Representación de la Información</h3>
+            <ul><li><strong>Bit:</strong> 0 o 1 (unidad mínima)</li><li><strong>Byte:</strong> 8 bits → 256 combinaciones</li><li><strong>Comercial (fabricante):</strong> 1 KB = 1000 bytes, 1 TB = 10¹² bytes</li><li><strong>Informático (sistema):</strong> 1 KiB = 1024 bytes, 1 TiB = 2⁴⁰ bytes</li><li>Windows muestra menos espacio porque usa base 2 (KiB) mientras el fabricante vende en base 10 (KB)</li></ul>
+            
+            <h3>4️⃣ Sistemas de Numeración y Conversiones</h3>
+            <ul><li><strong>Decimal (base 10), Binario (base 2), Hexadecimal (base 16), Octal (base 8)</strong></li><li><strong>Decimal → Binario:</strong> Entero (dividir entre 2 hasta 0, residuos abajo→arriba), Fracción (multiplicar por 2, partes enteras arriba→abajo)</li><li><strong>Binario ↔ Hexadecimal:</strong> grupos de 4 bits desde la coma (Ej: 1010=A, 1111=F)</li><li><strong>Binario ↔ Octal:</strong> grupos de 3 bits desde la coma (rellenar con ceros)</li></ul>
+            <div class="example"><strong>📌 Ejemplo:</strong> 36,56 → binario con 5 bits fraccionarios<br>Entero: 36 → 100100<br>Fracción: 0,56×2=1,12→1; 0,12×2=0,24→0; 0,24×2=0,48→0; 0,48×2=0,96→0; 0,96×2=1,92→1<br>Resultado: <strong>100100,10001</strong></div>
+            
+            <h3>5️⃣ Operaciones Lógicas</h3>
+            <ul><li><strong>AND:</strong> 1 si ambos bits son 1</li><li><strong>OR:</strong> 1 si al menos un bit es 1</li><li><strong>XOR:</strong> 1 si los bits son diferentes</li><li><strong>NOT:</strong> invierte el bit (0→1, 1→0)</li></ul>
+            
+            <h3>6️⃣ Representación de Números Enteros</h3>
+            <ul><li><strong>Signo y Magnitud:</strong> primer bit indica signo (0=+, 1=-)</li><li><strong>Complemento a 1 (C1):</strong> invertir todos los bits</li><li><strong>Complemento a 2 (C2):</strong> invertir bits + 1 (el más usado)</li></ul>
+            <div class="tip">💡 <strong>TRUCO DEL 16 para 4 bits:</strong> C2 = (16 - número) en binario. Ej: C2 de 5 = 16-5=11 → 1011 | C2 de 3 = 16-3=13 → 1101 | C2 de 1 = 16-1=15 → 1111</div>
+            <div class="tip">💡 <strong>Resta con C1:</strong> Sumar minuendo + C1 sustraendo. Si hay acarreo → descartar y +1; si no hay acarreo → resultado negativo, hacer C1</div>
+            <div class="tip">💡 <strong>Resta con C2:</strong> Sumar minuendo + C2 sustraendo. Si hay acarreo → descartar; si no hay acarreo → resultado negativo, hacer C2</div>
+            
+            <h3>7️⃣ Códigos y Control de Errores</h3>
+            <ul><li><strong>ASCII:</strong> 7/8 bits, 65=A, 97=a, 48=0</li><li><strong>UNICODE:</strong> todos los idiomas (UTF-8, UTF-16, UTF-32)</li><li>Códigos de paridad (detectan), código Hamming (detectan y corrigen)</li></ul>
+            
+            <h3>8️⃣ Evolución de las Computadoras (6 generaciones)</h3>
+            <ul><li><strong>1ª Generación (1940-56):</strong> Válvulas de vacío, ENIAC, lenguaje máquina</li><li><strong>2ª Generación (1956-63):</strong> Transistores, más pequeños y fiables</li><li><strong>3ª Generación (1964-71):</strong> Circuitos integrados (CI), multiprogramación</li><li><strong>4ª Generación (1971-81):</strong> Microprocesador → nace el PC personal</li><li><strong>5ª Generación (1982-89):</strong> VLSI, Internet, GUI (interfaz gráfica), ratón</li><li><strong>6ª Generación (1990-act):</strong> Multinúcleo, IA, dispositivos móviles, Cloud</li></ul>
+            
+            <h3>9️⃣ Arquitectura de Von Neumann</h3>
+            <ul><li><strong>CPU = UC + ALU</strong></li><li><strong>UC (Unidad Control):</strong> dirige, contiene CP (siguiente instrucción) y RI (instrucción actual)</li><li><strong>ALU (Aritmético-Lógica):</strong> hace operaciones y actualiza flags</li><li><strong>Flags:</strong> Z(Zero), C(Carry), S(Signo), O(Overflow)</li><li><strong>Buses:</strong> datos (bidireccional), direcciones (unidireccional, capacidad 2ⁿ), control (señales)</li></ul>
+            
+            <h3>🔟 RISC vs CISC</h3>
+            <ul><li><strong>RISC:</strong> instrucciones simples, 1 ciclo, rápido, barato (ARM, móviles, servidores)</li><li><strong>CISC:</strong> instrucciones complejas, varios ciclos, popular (Intel x86, AMD, PC)</li></ul>
+        `,
+        ut21: `
+            <h3>🖥️ UT2.1 - PLACA BASE, CPU, RAM</h3>
+            <h3>Chasis y Formatos</h3>
+            <ul><li>ATX (305×244mm), Micro-ATX (244×244mm), Mini-ITX (170×170mm)</li></ul>
+            <h3>Fuente de Alimentación</h3>
+            <ul><li>AC→DC (3.3V,5V,12V)</li><li><strong>PFC Pasivo:</strong> 75%, selector voltaje 110/220V</li><li><strong>PFC Activo:</strong> 95%, sin selector</li><li>⚠️ Condensadores guardan carga aunque apagada → NO abrir la F.A.</li></ul>
+            <h3>Refrigeración</h3>
+            <ul><li><strong>Aire:</strong> disipador + ventilador</li><li><strong>Líquida (watercooling):</strong> agua destilada circula</li><li><strong>Peltier:</strong> efecto termoeléctrico</li><li><strong>Pasta térmica:</strong> conduce calor CPU→disipador (NO es pegamento)</li></ul>
+            <h3>Placa Base</h3>
+            <ul><li><strong>Northbridge:</strong> RAM y GPU → hoy integrado DENTRO del CPU</li><li><strong>Southbridge:</strong> USB, SATA, Audio, PCI, BIOS</li><li><strong>BIOS (MBR ≤2.2TB)</strong> vs <strong>UEFI (GPT >2.2TB, ratón, Secure Boot)</strong></li><li><strong>POST (pitidos):</strong> 1 corto=OK / 1 largo+2 cortos=Gráfica / bucle=RAM</li><li><strong>Pila CMOS:</strong> guarda fecha/hora. Si falla → reset: quitar pila 5 min</li><li><strong>PCIe:</strong> bus serie, carriles x1/x4/x8/x16. Cada generación duplica velocidad</li></ul>
+            <h3>Microprocesador (CPU)</h3>
+            <ul><li><strong>Frecuencia:</strong> velocidad (GHz)</li><li><strong>Núcleos:</strong> procesadores físicos</li><li><strong>Hilos:</strong> procesadores lógicos (Hyper-Threading)</li><li><strong>TDP:</strong> calor máximo que genera</li></ul>
+            <h3>Caché del procesador</h3>
+            <ul><li><strong>L1:</strong> +rápida, +pequeña (KB), dentro de cada núcleo. Dividida en L1i (instrucciones) y L1d (datos)</li><li><strong>L2:</strong> intermedia (MB), dentro de cada núcleo</li><li><strong>L3:</strong> +grande (decenas MB), +lenta, compartida entre núcleos (dentro del CPU, fuera de núcleos)</li><li><strong>Regla:</strong> Velocidad (L1 > L2 > L3) | Tamaño (L3 > L2 > L1)</li></ul>
+            <h3>RAM</h3>
+            <ul><li><strong>DDR4:</strong> 1.2V</li><li><strong>DDR5:</strong> 1.1V, ECC integrado, más rápida</li><li><strong>Dual Channel:</strong> 2 módulos idénticos → bus 128 bits</li><li><strong>SO-DIMM:</strong> formato reducido para portátiles</li></ul>
+        `,
+        ut22: `
+            <h3>💾 UT2.2 - ALMACENAMIENTO Y PERIFÉRICOS</h3>
+            <h3>Almacenamiento</h3>
+            <ul><li><strong>HDD (magnético):</strong> Capacidad = Cilindros × Cabezas × Sectores × 512 bytes</li><li><strong>Discos ópticos:</strong> CD=700MB, DVD=4.7GB(1 capa)/8.5GB(2 capas), Blu-Ray=25GB(1 capa)/50GB(2 capas)</li><li><strong>SSD (flash):</strong> SATA(600MB/s), NVMe M.2(PCIe, ≈10× más rápido)</li><li><strong>S.M.A.R.T.:</strong> detecta fallos en HDD antes de que ocurran (temperatura, sectores defectuosos). Alarma → hacer backup</li></ul>
+            <h3>Jumpers y cables</h3>
+            <ul><li><strong>Jumpers PATA:</strong> MASTER(principal), SLAVE(secundario), CABLE SELECT(CS). ⚠️ SATA NO usa jumpers</li><li><strong>Cable PATA (IDE):</strong> 40/80 hilos. Conector AZUL(placa), EXTREMO(Master), CENTRO(Slave)</li><li><strong>Cable SATA:</strong> 7 pines, 1 dispositivo por cable</li></ul>
+            <h3>Periféricos</h3>
+            <ul><li><strong>Entrada:</strong> teclado, ratón, escáner, micrófono, webcam</li><li><strong>Salida:</strong> monitor, impresora, altavoces</li><li><strong>Mixtos:</strong> pantalla táctil, tarjeta de red</li></ul>
+            <h3>GPU (Tarjeta Gráfica)</h3>
+            <ul><li><strong>PCIe</strong> (actual), <strong>AGP/PCI</strong> (antiguo)</li><li>Marcas: NVIDIA (GeForce), AMD (Radeon)</li></ul>
+            <h3>Monitores</h3>
+            <ul><li><strong>CRT:</strong> tubo, voluminoso</li><li><strong>LCD/TFT:</strong> cristal líquido, plano</li><li><strong>OLED:</strong> diodos orgánicos, negros puros, flexible</li><li><strong>Dot pitch:</strong> tamaño del punto de imagen (menor de 0.29mm = mejor nitidez)</li></ul>
+            <h3>Impresoras</h3>
+            <ul><li><strong>Matricial:</strong> impacto, agujas, permite calcos</li><li><strong>Inyección:</strong> tinta líquida, uso doméstico</li><li><strong>Láser:</strong> tóner, rápida, oficinas</li><li><strong>Térmica:</strong> calor sobre papel termosensible, tickets</li></ul>
+            <h3>Redes y Conectividad</h3>
+            <ul><li><strong>HUB:</strong> "tonto", replica datos a TODOS los puertos</li><li><strong>SWITCH:</strong> "inteligente", envía SOLO al destino usando tabla MAC</li><li><strong>ROUTER:</strong> conecta redes distintas usando direcciones IP</li></ul>
+            <h3>Escáner</h3>
+            <ul><li><strong>Fórmula:</strong> Píxeles Totales = (cm × ppp / 2,54)²  o  (pulgadas × ppp)²</li></ul>
+            <h3>Tipos USB</h3>
+            <ul><li><strong>Tipo A:</strong> rectangular clásico</li><li><strong>Tipo B:</strong> cuadrado (impresoras)</li><li><strong>Tipo C:</strong> reversible, moderno, alta velocidad y carga</li><li><strong>Micro USB / Mini USB:</strong> móviles antiguos, cámaras</li><li><strong>Velocidades:</strong> USB 2.0=480Mbps, USB 3.0=5Gbps, USB 3.1=10Gbps, USB 4=40Gbps</li></ul>
+            <h3>Otros Periféricos</h3>
+            <ul><li><strong>Plotter:</strong> trazador gráfico para planos (ingeniería/arquitectura)</li><li><strong>Pantalla Táctil:</strong> periférico MIXTO</li><li><strong>Sistemas de Sonido:</strong> 2.1(subwoofer), 5.1(surround), 7.1(ambientación)</li></ul>
+        `,
+        ut3: `
+            <h3>⚡ UT3 - ELECTRICIDAD Y MONTAJE</h3>
+            <h3>1. Fundamentos Eléctricos</h3>
+            <ul><li><strong>Corriente (I):</strong> movimiento de electrones (Amperios)</li><li><strong>Voltaje (V):</strong> fuerza que impulsa la corriente (Voltios)</li><li><strong>Resistencia (R):</strong> oposición al paso (Ohmios, Ω)</li><li><strong>Potencia (P):</strong> energía consumida (Watios, W)</li><li><strong>Sentido convencional:</strong> la corriente va de positivo a negativo (contrario a los electrones)</li></ul>
+            <h3>2. Ley de Ohm y Potencia</h3>
+            <div class="tip">💡 <strong>V = I × R</strong>  |  <strong>P = V × I</strong></div>
+            <h3>3. Circuitos Eléctricos</h3>
+            <h4>🔋 Circuito SERIE</h4>
+            <ul><li><strong>Intensidad:</strong> es la MISMA en todos los elementos</li><li><strong>Voltaje:</strong> se divide entre los componentes (Vt = V1+V2+V3...)</li><li><strong>Resistencia total:</strong> Rt = R1 + R2 + R3 + ...</li></ul>
+            <h4>🔌 Circuito PARALELO</h4>
+            <ul><li><strong>Voltaje:</strong> es el MISMO en todos los elementos</li><li><strong>Intensidad:</strong> se divide entre las ramas (It = I1+I2+I3...)</li><li><strong>Resistencia total:</strong> 1/Rt = 1/R1 + 1/R2 + 1/R3 + ...</li><li><strong>Atajo para 2 resistencias:</strong> Rp = (R1 × R2) / (R1 + R2)</li></ul>
+            <h3>🔄 CIRCUITO MIXTO (5 PASOS CLAVE)</h3>
+            <div class="circuit-diagram"><pre>
+      R1=10Ω (serie)
+   ┌───[====]───┐
+   │            │
+   │         ┌──┴──┐
+   +         │     │
+  12V        R2=20Ω R3=30Ω
+   -         │     │
+   │         └──┬──┘
+   │            │
+   └────────────┘
+            </pre></div>
+            <div class="tip"><strong>PASO 1: Resistencia Total (RT)</strong><br>- Reducir paralelo: <code>Req1 = (R2 × R3) / (R2 + R3)</code><br>- Sumar serie restante: <code>RT = R1 + Req1</code></div>
+            <div class="tip"><strong>PASO 2: Intensidad Total (IT)</strong><br>- <code>IT = VT / RT</code></div>
+            <div class="tip"><strong>PASO 3: Caídas de Tensión (Voltajes)</strong><br>- En serie (R1): <code>V1 = R1 × IT</code><br>- En paralelo (R2, R3): <code>V2 = V3 = Req1 × IT</code><br>- ⚠️ Mismo voltaje en paralelo</div>
+            <div class="tip"><strong>PASO 4: Intensidades de Rama (I2, I3)</strong><br>- <code>I2 = V2 / R2</code><br>- <code>I3 = V3 / R3</code><br>- ⚠️ Comprobación: <code>I2 + I3 = IT</code></div>
+            <div class="tip"><strong>PASO 5: Potencias (P)</strong><br>- Parciales: <code>P1 = V1 × IT</code>, <code>P2 = V2 × I2</code>, <code>P3 = V3 × I3</code><br>- Total: <code>PT = P1 + P2 + P3</code> (o <code>PT = VT × IT</code>)</div>
+            <h3>4. Código de Colores de Resistencias</h3>
+            <ul><li><strong>Colores:</strong> Negro(0), Marrón(1), Rojo(2), Naranja(3), Amarillo(4), Verde(5), Azul(6), Violeta(7), Gris(8), Blanco(9)</li><li><strong>Multiplicador:</strong> Negro(×1), Marrón(×10), Rojo(×100), Naranja(×1K)</li><li><strong>Tolerancia:</strong> Dorado(±5%), Plata(±10%)</li><li><strong>Ejemplo:</strong> Marrón(1)-Negro(0)-Rojo(×100) = 10×100 = 1000Ω = <strong>1KΩ</strong></li></ul>
+            <h3>5. Polímetro (Multímetro)</h3>
+            <ul><li><strong>Voltaje (V):</strong> se mide en PARALELO, PC encendido</li><li><strong>Intensidad (I):</strong> se mide en SERIE, PC encendido (NUNCA en paralelo → quema fusible)</li><li><strong>Resistencia (Ω):</strong> se mide en PARALELO, PC APAGADO, empezar escala más alta</li></ul>
+            <h3>6. Protoboard</h3>
+            <ul><li><strong>Laterales (rojo/azul):</strong> conectados en HORIZONTAL (buses alimentación)</li><li><strong>Centro:</strong> conectado en VERTICAL (columnas de 5 orificios)</li><li><strong>Canal central:</strong> aísla las dos mitades</li><li>⚠️ <strong>CORTO CIRCUITO:</strong> si conectas las dos patillas de un componente en la misma columna vertical</li></ul>
+            <h3>7. Factores Ambientales y Seguridad</h3>
+            <ul><li><strong>Temperaturas máximas:</strong> CPU 65°C, HDD 55°C, Chasis 45°C</li><li><strong>Polvo:</strong> obstruye ventiladores → sobrecalentamiento</li><li><strong>Humedad:</strong> corrosión. Derrame: apagar, desmontar, secar a baja temperatura</li><li><strong>Magnetismo:</strong> daña discos HDD (alejar imanes y altavoces potentes)</li><li><strong>ESD (electricidad estática):</strong> usar pulsera antiestática, tocar chasis metálico. Evitar moqueta, lana, sintéticos</li></ul>
+            <h3>8. Herramientas de Montaje</h3>
+            <ul><li>Alicates (mordaza/corte), destornilladores, bridas (organizar cables)</li><li>Aspirador (polvo), alcohol isopropílico (limpiar contactos)</li></ul>
+            <h3>9. Secuencia de Montaje (Orden de examen)</h3>
+            <ol><li>Abrir chasis</li><li><strong>Premontaje FUERA de la caja:</strong> CPU + pasta térmica + disipador + RAM</li><li>Conectar ventilador CPU (CPU_FAN)</li><li>Montar placa en chasis (separadores latón)</li><li>Montar fuente (ATX 24 pines + ATX12V 4/8 pines)</li><li>Montar discos y unidades ópticas</li><li>Montar GPU en PCIe x16</li><li>Conectar panel frontal: Power SW, Reset SW, HDD LED, Power LED (⚠️ LEDs tienen polaridad: color = positivo)</li><li>Organizar cables con bridas, verificar, cerrar</li></ol>
+            <h3>10. Software de Diagnóstico</h3>
+            <ul><li><strong>HWINFO32:</strong> temperaturas, frecuencias, voltajes</li><li><strong>Memtest86+:</strong> detecta fallos en RAM</li><li><strong>S.M.A.R.T.:</strong> predice fallos en discos duros</li></ul>
+        `
+    };
+
+    // ======================== BANCO DE PREGUNTAS ========================
+    const questionBank = {
+        ut1: [
+            { text: "¿Cuántos bytes son 1 KiB?", options: ["1000", "1024", "8", "256"], correct: 1, explanation: "1 KiB = 1024 bytes (sistema binario, 2¹⁰)." },
+            { text: "¿Cuántos caracteres se representan con 7 bits?", options: ["64", "128", "256", "512"], correct: 1, explanation: "2⁷ = 128 caracteres." },
+            { text: "Complemento a 2 de 0101 (+5) es:", options: ["1010", "1011", "1100", "0101"], correct: 1, explanation: "C2 = invertir bits (0101→1010) + 1 = 1011. También por el truco del 16: 16-5=11→1011." },
+            { text: "Usando el truco del 16, ¿cuál es el C2 de 3 en 4 bits?", options: ["1100", "1101", "1110", "1111"], correct: 1, explanation: "Truco del 16: 16-3=13 → 1101." },
+            { text: "¿Qué flag indica resultado CERO?", options: ["C", "S", "Z", "O"], correct: 2, explanation: "Z = Zero." },
+            { text: "¿Qué flag indica ACARREO?", options: ["C", "S", "Z", "O"], correct: 0, explanation: "C = Carry." },
+            { text: "AND de 1 y 1 es:", options: ["0", "1"], correct: 1, explanation: "AND da 1 solo si ambos son 1." },
+            { text: "XOR de 1 y 1 es:", options: ["0", "1"], correct: 0, explanation: "XOR da 1 si son diferentes. 1 y 1 son iguales → 0." },
+            { text: "El bus de DATOS es:", options: ["Unidireccional", "Bidireccional"], correct: 1, explanation: "Bus de datos: bidireccional (transmite en ambos sentidos)." }
+        ],
+        ut21: [
+            { text: "El Northbridge en procesadores actuales está:", options: ["En placa base", "Dentro del CPU", "En la RAM", "En la fuente"], correct: 1, explanation: "Northbridge (RAM y GPU) hoy está integrado DENTRO del procesador." },
+            { text: "¿Qué voltaje usa DDR5?", options: ["1.5V", "1.2V", "1.1V", "3.3V"], correct: 2, explanation: "DDR5 = 1.1V, DDR4 = 1.2V, DDR3 = 1.5V." },
+            { text: "POST 1 largo + 2 cortos significa:", options: ["OK", "Fallo RAM", "Fallo gráfica", "Fallo CPU"], correct: 2, explanation: "1 largo + 2 cortos = Fallo en tarjeta gráfica." },
+            { text: "Dual Channel necesita:", options: ["1 módulo", "2 módulos idénticos", "3 módulos", "4 módulos"], correct: 1, explanation: "Dual Channel = 2 módulos de RAM idénticos → bus 128 bits." },
+            { text: "¿Qué caché es la más rápida?", options: ["L1", "L2", "L3", "RAM"], correct: 0, explanation: "L1 es la más rápida (dentro del núcleo)." },
+            { text: "¿Qué permite discos >2.2TB?", options: ["MBR", "BIOS", "GPT", "FAT32"], correct: 2, explanation: "UEFI con GPT permite discos de más de 2.2TB." },
+            { text: "¿Qué hace la pasta térmica?", options: ["Pegar", "Conducir calor", "Aislar", "Limpiar"], correct: 1, explanation: "Conduce el calor del CPU al disipador. NO es pegamento." }
+        ],
+        ut22: [
+            { text: "¿Discos SATA usan jumpers?", options: ["Sí", "No"], correct: 1, explanation: "Los discos SATA NO usan jumpers. Solo los discos PATA/IDE usan jumpers MASTER/SLAVE." },
+            { text: "¿Qué conector del cable PATA va a la placa base?", options: ["Negro", "Azul", "Gris", "Blanco"], correct: 1, explanation: "Cable PATA: conector AZUL a placa, EXTREMO a Master, CENTRO a Slave." },
+            { text: "¿Qué dispositivo usa direcciones MAC?", options: ["Hub", "Switch", "Router", "Módem"], correct: 1, explanation: "Switch usa tabla MAC (Capa 2). Router usa IP (Capa 3)." },
+            { text: "¿Qué impresora permite copias con calco?", options: ["Inyección", "Láser", "Matricial", "Térmica"], correct: 2, explanation: "Impresora matricial (de agujas) es la única que permite hacer copias con papel de calco." },
+            { text: "Blu-Ray una capa almacena:", options: ["700MB", "4.7GB", "25GB", "50GB"], correct: 2, explanation: "CD=700MB, DVD=4.7/8.5GB, Blu-Ray=25/50GB." },
+            { text: "¿Qué conector USB es reversible?", options: ["Tipo A", "Tipo B", "Tipo C", "Micro USB"], correct: 2, explanation: "USB Tipo C es reversible (entra de las dos formas)." }
+        ],
+        ut3: [
+            { text: "Ley de Ohm: V = ?", options: ["I×R", "I/R", "R/I", "I+R"], correct: 0, explanation: "Ley de Ohm: V = I × R." },
+            { text: "Medir intensidad con polímetro se conecta en:", options: ["Paralelo", "Serie"], correct: 1, explanation: "Intensidad se mide en SERIE. ⚠️ NUNCA en paralelo o quemas el fusible." },
+            { text: "Código Marrón-Negro-Rojo es:", options: ["10Ω", "100Ω", "1KΩ", "10KΩ"], correct: 2, explanation: "Marrón(1)-Negro(0)-Rojo(×100) = 10×100 = 1000Ω = 1KΩ." },
+            { text: "En un circuito SERIE, la corriente:", options: ["Se divide", "Es la misma", "Es cero"], correct: 1, explanation: "En serie la corriente es la misma en todos los elementos." },
+            { text: "Temperatura máxima HDD:", options: ["45°C", "55°C", "65°C", "85°C"], correct: 1, explanation: "HDD máx 55°C. CPU máx 65°C. Chasis máx 45°C." }
+        ]
+    };
+
+    // ======================== FUNCIONES ========================
+    let currentQuestions = [];
+    let userAnswers = [];
+    let currentMode = 'none';
+    let progress = JSON.parse(localStorage.getItem('hardware_progress')) || {
+        ut1: { total: 0, correct: 0 },
+        ut21: { total: 0, correct: 0 },
+        ut22: { total: 0, correct: 0 },
+        ut3: { total: 0, correct: 0 }
+    };
+
+    function init() {
+        document.getElementById('theoryContent').innerHTML = theoryData.ut1;
+        updateProgressDisplay();
+    }
+
+    function showPanel(panel) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active-panel'));
+        document.getElementById(panel + 'Panel').classList.add('active-panel');
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+        if (panel === 'theory') document.querySelector('.nav-btn.theory').classList.add('active');
+        if (panel === 'circuits') document.querySelector('.nav-btn.circuits').classList.add('active');
+        if (panel === 'exam') document.querySelector('.nav-btn.exam').classList.add('active');
+        if (panel === 'progress') document.querySelector('.nav-btn.progress').classList.add('active');
+    }
+
+    function showTopic(topic) {
+        document.querySelectorAll('.topic-btn').forEach(btn => btn.classList.remove('active-topic'));
+        event.target.classList.add('active-topic');
+        document.getElementById('theoryContent').innerHTML = theoryData[topic];
+    }
+
+    function getRandomQuestions(arr, count) {
+        const shuffled = [...arr];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        return shuffled.slice(0, Math.min(count, shuffled.length));
+    }
+
+    function startExam(mode, num) {
+        currentMode = mode;
+        let all = [];
+        if (mode === 'all') all = [...questionBank.ut1, ...questionBank.ut21, ...questionBank.ut22, ...questionBank.ut3];
+        else all = questionBank[mode];
+        currentQuestions = getRandomQuestions(all, num);
+        userAnswers = new Array(currentQuestions.length).fill(null);
+        renderExam();
+        document.getElementById('examScore').style.display = 'none';
+        document.getElementById('examInfo').innerHTML = `🎲 ${num} preguntas aleatorias de ${mode === 'all' ? 'todos los temas' : mode.toUpperCase()}`;
+        
+        let checkBtn = document.getElementById('check-exam-btn');
+        if (!checkBtn) {
+            checkBtn = document.createElement('button');
+            checkBtn.id = 'check-exam-btn';
+            checkBtn.className = 'exam-btn primary';
+            checkBtn.style.marginTop = '20px';
+            checkBtn.style.width = '100%';
+            checkBtn.innerHTML = '✅ CORREGIR EXAMEN';
+            checkBtn.onclick = () => saveScoreAndShow();
+            document.getElementById('examQuestions').parentNode.appendChild(checkBtn);
+        }
+    }
+
+    function moreQuestions() {
+        if (currentMode === 'none') startExam('all', 20);
+        else startExam(currentMode, currentMode === 'all' ? 20 : 10);
+    }
+
+    function renderExam() {
+        const container = document.getElementById('examQuestions');
+        let html = '';
+        currentQuestions.forEach((q, idx) => {
+            const selected = userAnswers[idx] !== null ? userAnswers[idx] : -1;
+            const isAnswered = userAnswers[idx] !== null;
+            html += `
+                <div class="question" id="q-${idx}">
+                    <div class="question-text">${idx+1}. ${q.text}</div>
+                    <div class="options" id="options-${idx}">
+                        ${q.options.map((opt, optIdx) => `
+                            <div class="option ${isAnswered ? 'disabled' : ''}" onclick="${isAnswered ? '' : `selectOption(${idx}, ${optIdx})`}">
+                                <input type="radio" name="q${idx}" value="${optIdx}" ${selected === optIdx ? 'checked' : ''} ${isAnswered ? 'disabled' : ''}>
+                                <label>${String.fromCharCode(65+optIdx)}) ${opt}</label>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div id="feedback-${idx}" class="feedback" style="display:none;"></div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    function selectOption(qIdx, optIdx) {
+        if (userAnswers[qIdx] !== null) return;
+        userAnswers[qIdx] = optIdx;
+        const q = currentQuestions[qIdx];
+        const isCorrect = (optIdx === q.correct);
+        const feedbackDiv = document.getElementById(`feedback-${qIdx}`);
+        const correctLetter = String.fromCharCode(65 + q.correct);
+        const correctText = q.options[q.correct];
+        
+        if (isCorrect) {
+            feedbackDiv.innerHTML = `<div class="feedback correct">✅ Correcto!<br>📖 ${q.explanation}</div>`;
+        } else {
+            feedbackDiv.innerHTML = `<div class="feedback incorrect">❌ Incorrecto.<br>📖 La respuesta correcta es ${correctLetter}) ${correctText}.<br>${q.explanation}</div>`;
+        }
+        feedbackDiv.style.display = 'block';
+        
+        const optionsDiv = document.getElementById(`options-${qIdx}`);
+        if (optionsDiv) {
+            const opts = optionsDiv.querySelectorAll('.option');
+            opts.forEach(opt => opt.classList.add('disabled'));
+        }
+    }
+
+    function resetCurrentExam() {
+        userAnswers = new Array(currentQuestions.length).fill(null);
+        renderExam();
+        document.getElementById('examScore').style.display = 'none';
+    }
+
+    function saveScoreAndShow() {
+        let correct = 0, total = 0;
+        currentQuestions.forEach((q, idx) => {
+            if (userAnswers[idx] !== null) {
+                total++;
+                if (userAnswers[idx] === q.correct) correct++;
+            }
+        });
+        if (total === 0) {
+            document.getElementById('examScore').innerHTML = '📊 Responde al menos una pregunta antes de corregir.';
+            document.getElementById('examScore').style.display = 'block';
+            return;
+        }
+        const percent = Math.round((correct / total) * 100);
+        document.getElementById('examScore').innerHTML = `📊 Resultado: ${correct} / ${total} (${percent}%)`;
+        document.getElementById('examScore').style.display = 'block';
+    }
+
+    function updateProgressDisplay() {
+        document.getElementById('ut1Stats').innerText = `${progress.ut1.correct}/${progress.ut1.total}`;
+        document.getElementById('ut21Stats').innerText = `${progress.ut21.correct}/${progress.ut21.total}`;
+        document.getElementById('ut22Stats').innerText = `${progress.ut22.correct}/${progress.ut22.total}`;
+        document.getElementById('ut3Stats').innerText = `${progress.ut3.correct}/${progress.ut3.total}`;
+        const totalC = progress.ut1.correct + progress.ut21.correct + progress.ut22.correct + progress.ut3.correct;
+        const totalT = progress.ut1.total + progress.ut21.total + progress.ut22.total + progress.ut3.total;
+        document.getElementById('globalScore').innerHTML = totalT === 0 ? '0%' : Math.round((totalC/totalT)*100)+'%';
+    }
+
+    function resetAllProgress() {
+        progress = { ut1: {total:0,correct:0}, ut21:{total:0,correct:0}, ut22:{total:0,correct:0}, ut3:{total:0,correct:0} };
+        localStorage.setItem('hardware_progress', JSON.stringify(progress));
+        updateProgressDisplay();
+        alert('Todo el progreso ha sido reiniciado');
+    }
+
+    function calcularCircuito() {
+        let V = parseFloat(document.getElementById('voltaje').value);
+        let R1 = parseFloat(document.getElementById('r1').value);
+        let R2 = parseFloat(document.getElementById('r2').value);
+        let R3 = parseFloat(document.getElementById('r3').value);
+        if (isNaN(V) || isNaN(R1) || isNaN(R2) || isNaN(R3)) {
+            document.getElementById('resultados').innerHTML = '<p style="color:#ff6666">❌ Introduce valores numéricos válidos.</p>';
+            return;
+        }
+        let Rp = (R2 * R3) / (R2 + R3);
+        let Rt = R1 + Rp;
+        let It = V / Rt;
+        let V1 = R1 * It;
+        let Vp = Rp * It;
+        let I2 = Vp / R2;
+        let I3 = Vp / R3;
+        let P1 = V1 * It;
+        let P2 = Vp * I2;
+        let P3 = Vp * I3;
+        let Pt = P1 + P2 + P3;
+        
+        let html = `<h4 style="color:#00ff88">📊 RESULTADOS</h4>
+            <div class="paso"><strong>PASO 1 - Rp (paralelo):</strong> (${R2}×${R3})/(${R2}+${R3}) = ${Rp.toFixed(2)} Ω</div>
+            <div class="paso"><strong>PASO 1 - Rt (total):</strong> R1 + Rp = ${R1} + ${Rp.toFixed(2)} = <strong style="color:#00ff88">${Rt.toFixed(2)} Ω</strong></div>
+            <div class="paso"><strong>PASO 2 - It:</strong> V / Rt = ${V} / ${Rt.toFixed(2)} = <strong style="color:#00ff88">${It.toFixed(4)} A (${(It*1000).toFixed(2)} mA)</strong></div>
+            <div class="paso"><strong>PASO 3 - Caídas de tensión:</strong><br>V1 = ${R1} × ${It.toFixed(4)} = <strong>${V1.toFixed(2)} V</strong><br>Vp = ${Rp.toFixed(2)} × ${It.toFixed(4)} = <strong>${Vp.toFixed(2)} V</strong><br>⚠️ V2 = V3 = Vp = ${Vp.toFixed(2)} V</div>
+            <div class="paso"><strong>PASO 4 - Intensidades ramas:</strong><br>I2 = Vp / ${R2} = <strong>${I2.toFixed(4)} A (${(I2*1000).toFixed(2)} mA)</strong><br>I3 = Vp / ${R3} = <strong>${I3.toFixed(4)} A (${(I3*1000).toFixed(2)} mA)</strong><br>⚠️ I2 + I3 = ${(I2+I3).toFixed(4)} A ≈ It (${It.toFixed(4)} A)</div>
+            <div class="paso"><strong>PASO 5 - Potencias:</strong><br>P1=${P1.toFixed(2)}W, P2=${P2.toFixed(2)}W, P3=${P3.toFixed(2)}W, Pt=<strong>${Pt.toFixed(2)}W</strong></div>`;
+        document.getElementById('resultados').innerHTML = html;
+    }
+
+    function resetCircuitos() {
+        document.getElementById('voltaje').value = '12';
+        document.getElementById('r1').value = '10';
+        document.getElementById('r2').value = '20';
+        document.getElementById('r3').value = '30';
+        document.getElementById('resultados').innerHTML = '<p style="color:#ffaa44">Introduce los valores y pulsa "CALCULAR"</p>';
+    }
+
+    window.showPanel = showPanel;
+    window.showTopic = showTopic;
+    window.startExam = startExam;
+    window.moreQuestions = moreQuestions;
+    window.selectOption = selectOption;
+    window.resetCurrentExam = resetCurrentExam;
+    window.saveScoreAndShow = saveScoreAndShow;
+    window.resetAllProgress = resetAllProgress;
+    window.calcularCircuito = calcularCircuito;
+    window.resetCircuitos = resetCircuitos;
+    init();
+</script>
+</body>
+</html>
